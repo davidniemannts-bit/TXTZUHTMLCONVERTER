@@ -4,7 +4,7 @@ from pathlib import Path
 
 BLUE = "#2585D8"
 BG = "#EAF5FF"
-DARK = "#173B63
+DARK = "#173B63"
 
 selected_file = None
 
@@ -30,7 +30,6 @@ def read_text_file(path: Path) -> str:
     """Liest gängige Textkodierungen, ohne den HTML-Inhalt umzuschreiben."""
     raw = path.read_bytes()
 
-    # BOMs zuerst erkennen, damit UTF-16 nicht versehentlich falsch gelesen wird.
     if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
         return raw.decode("utf-16")
 
@@ -64,7 +63,6 @@ def convert():
         if output_path.suffix.lower() != ".html":
             output_path = output_path.with_suffix(".html")
 
-        # Speichert den vorhandenen Quelltext als UTF-8; es wird kein HTML erzeugt.
         output_path.write_text(content, encoding="utf-8", newline="")
 
         messagebox.showinfo(
