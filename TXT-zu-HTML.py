@@ -4,7 +4,7 @@ from pathlib import Path
 
 BLUE = "#2585D8"
 BG = "#EAF5FF"
-DARK = "#173B63"
+DARK = "#173B63
 
 selected_file = None
 
@@ -26,17 +26,29 @@ def choose_file():
         save_button.config(state="normal")
 
 
+def read_text_file(path: Path) -> str:
+    """Liest gängige Textkodierungen, ohne den HTML-Inhalt umzuschreiben."""
+    raw = path.read_bytes()
+
+    # BOMs zuerst erkennen, damit UTF-16 nicht versehentlich falsch gelesen wird.
+    if raw.startswith((b"\xff\xfe", b"\xfe\xff")):
+        return raw.decode("utf-16")
+
+    try:
+        return raw.decode("utf-8-sig")
+    except UnicodeDecodeError:
+        try:
+            return raw.decode("cp1252")
+        except UnicodeDecodeError:
+            return raw.decode("latin-1")
+
+
 def convert():
     if not selected_file:
         return
 
     try:
-        raw = selected_file.read_bytes()
-
-        try:
-            content = raw.decode("utf-8-sig")
-        except UnicodeDecodeError:
-            content = raw.decode("cp1252")
+        content = read_text_file(selected_file)
 
         output = filedialog.asksaveasfilename(
             title="HTML-Datei speichern",
@@ -48,19 +60,20 @@ def convert():
         if not output:
             return
 
-        Path(output).write_text(
-            content,
-            encoding="utf-8",
-            newline=""
-        )
+        output_path = Path(output)
+        if output_path.suffix.lower() != ".html":
+            output_path = output_path.with_suffix(".html")
+
+        # Speichert den vorhandenen Quelltext als UTF-8; es wird kein HTML erzeugt.
+        output_path.write_text(content, encoding="utf-8", newline="")
 
         messagebox.showinfo(
             "Erfolgreich",
-            "Deine HTML-Datei wurde erstellt!"
+            f"Deine HTML-Datei wurde erstellt:\n{output_path}"
         )
 
     except Exception as error:
-        messagebox.showerror("Fehler", str(error))
+        messagebox.showerror("Fehler beim Speichern", str(error))
 
 
 root = tk.Tk()
@@ -135,7 +148,7 @@ save_button.pack(pady=25)
 
 tk.Label(
     root,
-    text="Dein HTML-Code bleibt erhalten.",
+    text="Der vorhandene HTML-Code wird übernommen.",
     font=("Segoe UI", 9),
     bg=BG,
     fg="#54718D"
